@@ -148,12 +148,24 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
+
 SPECTACULAR_SETTINGS = {
     'TITLE': 'UAE Real Estate API',
     'DESCRIPTION': 'API documentation for the UAE Real Estate platform.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
-}
 
+    'COMPONENTS': {
+        'securitySchemes': {
+            'BearerAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+            }
+        }
+    },
+
+    
+}
 
 ##hey
