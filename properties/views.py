@@ -1,20 +1,27 @@
+
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
 from decimal import Decimal, InvalidOperation
+
+from drf_spectacular.utils import extend_schema
 
 from .models import Property
 from .serializers import PropertySerializer
 
 
+# --------------------------------
+# Property List - PUBLIC API
+# --------------------------------
+
+@extend_schema(auth=[])
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def property_list(request):
 
-    # --------------------------------
     # Query Parameters
-    # --------------------------------
 
     title = request.GET.get('title')
     location = request.GET.get('location')
@@ -22,9 +29,7 @@ def property_list(request):
     max_price = request.GET.get('max_price')
     sort = request.GET.get('sort')
 
-    # --------------------------------
     # Price Validation
-    # --------------------------------
 
     if min_price:
         try:
@@ -44,9 +49,7 @@ def property_list(request):
                 "error": "max_price must be a valid number"
             }, status=400)
 
-    # --------------------------------
     # Price Range Validation
-    # --------------------------------
 
     if min_price is not None and max_price is not None:
 
@@ -55,15 +58,11 @@ def property_list(request):
                 "error": "min_price cannot be greater than max_price"
             }, status=400)
 
-    # --------------------------------
     # Properties
-    # --------------------------------
 
     properties = Property.objects.all()
 
-    # --------------------------------
     # Sorting
-    # --------------------------------
 
     if sort == 'low':
         properties = properties.order_by('price')
@@ -76,45 +75,35 @@ def property_list(request):
             "error": "sort must be either 'low' or 'high'"
         }, status=400)
 
-    # --------------------------------
     # Search by Title
-    # --------------------------------
 
     if title:
         properties = properties.filter(
             title__icontains=title
         )
 
-    # --------------------------------
     # Search by Location
-    # --------------------------------
 
     if location:
         properties = properties.filter(
             location__icontains=location
         )
 
-    # --------------------------------
     # Minimum Price
-    # --------------------------------
 
     if min_price is not None:
         properties = properties.filter(
             price__gte=min_price
         )
 
-    # --------------------------------
     # Maximum Price
-    # --------------------------------
 
     if max_price is not None:
         properties = properties.filter(
             price__lte=max_price
         )
 
-    # --------------------------------
     # Pagination
-    # --------------------------------
 
     page = request.GET.get('page', 1)
 
@@ -129,10 +118,7 @@ def property_list(request):
             "error": "page must be a positive integer"
         }, status=400)
 
-    paginator = Paginator(
-        properties,
-        5
-    )
+    paginator = Paginator(properties, 5)
 
     properties_page = paginator.get_page(page)
 
@@ -150,9 +136,10 @@ def property_list(request):
 
 
 # --------------------------------
-# Create Property
+# Create Property - PROTECTED API
 # --------------------------------
 
+@extend_schema(auth=[{'BearerAuth': []}])
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_property(request):
@@ -178,9 +165,10 @@ def create_property(request):
 
 
 # --------------------------------
-# My Properties
+# My Properties - PROTECTED API
 # --------------------------------
 
+@extend_schema(auth=[{'BearerAuth': []}])
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def my_properties(request):
@@ -190,6 +178,7 @@ def my_properties(request):
     ).order_by('-id')
 
     # Pagination
+
     page = request.GET.get('page', 1)
 
     paginator = Paginator(
@@ -213,10 +202,12 @@ def my_properties(request):
 
 
 # --------------------------------
-# Single Property
+# Single Property - PUBLIC API
 # --------------------------------
 
+@extend_schema(auth=[])
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def single_property(request, id):
 
     property = get_object_or_404(
@@ -234,9 +225,10 @@ def single_property(request, id):
 
 
 # --------------------------------
-# Update Property
+# Update Property - PROTECTED API
 # --------------------------------
 
+@extend_schema(auth=[{'BearerAuth': []}])
 @api_view(['PUT', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def update_property(request, id):
@@ -273,9 +265,10 @@ def update_property(request, id):
 
 
 # --------------------------------
-# Delete Property
+# Delete Property - PROTECTED API
 # --------------------------------
 
+@extend_schema(auth=[{'BearerAuth': []}])
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
 def delete_property(request, id):
