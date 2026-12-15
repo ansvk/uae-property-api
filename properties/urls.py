@@ -27,4 +27,25 @@ urlpatterns = [
         'my-properties/',
         my_properties
     ),
+
+
+    path(
+        'favorites/add/<int:property_id>/',
+        add_favorite,
+        name='add_favorite'
+    ),
+
+    path(
+    'favorites/',
+    my_favorites,
+    name='my_favorites'
+),
+
+path(
+    'favorites/remove/<int:property_id>/',
+    remove_favorite,
+    name='remove_favorite'
+),
 ]
+
+

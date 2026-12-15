@@ -5,11 +5,12 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
 from decimal import Decimal, InvalidOperation
-
 from drf_spectacular.utils import extend_schema
-
 from .models import Property
 from .serializers import PropertySerializer
+from rest_framework import status
+from .models import Favorite
+from .serializers import FavoriteSerializer
 
 
 # --------------------------------
@@ -289,3 +290,69 @@ def delete_property(request, id):
     return Response({
         "message": "Property deleted successfully"
     })
+
+
+### favorite
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def add_favorite(request, property_id):
+
+    property = get_object_or_404(Property, id=property_id)
+
+    favorite, created = Favorite.objects.get_or_create(
+        user=request.user,
+        property=property
+    )
+
+    if not created:
+        return Response(
+            {"message": "Property already added to favorites"},
+            status=status.HTTP_200_OK
+        )
+
+    serializer = FavoriteSerializer(favorite)
+
+    return Response(
+        {
+            "message": "Property added to favorites successfully",
+            "data": serializer.data
+        },
+        status=status.HTTP_201_CREATED
+    )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def my_favorites(request):
+
+    favorites = Favorite.objects.filter(
+        user=request.user
+    ).order_by('-created_at')
+
+    serializer = FavoriteSerializer(
+        favorites,
+        many=True
+    )
+
+    return Response({
+        "count": favorites.count(),
+        "results": serializer.data
+    })
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def remove_favorite(request, property_id):
+
+    favorite = get_object_or_404(
+        Favorite,
+        user=request.user,
+        property_id=property_id
+    )
+
+    favorite.delete()
+
+    return Response(
+        {"message": "Favorite removed successfully"},
+        status=status.HTTP_200_OK
+    )
